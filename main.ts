@@ -9,7 +9,7 @@
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
-import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs';
 import { closeSync, lstatSync, openSync, readdirSync, readSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,6 +18,79 @@ import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTE
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+
+// ---- Guards: refuse a broken entry before anything is copied. These only
+// read the source tree; on a good entry they change nothing about the
+// output (the guarded run writes byte-identical files to the unguarded one).
+
+// Guard 1: game/index.html must exist and be at most 1 MiB (the gate cap).
+function guardIndexHtml(): void {
+  const index = join(here, 'game', 'index.html');
+  let size: number;
+  try {
+    size = statSync(index).size;
+  } catch {
+    console.error('main.ts: refusing: game/index.html is missing');
+    process.exit(1);
+  }
+  if (size! > INDEX_HTML_MAX_BYTES) {
+    console.error(`main.ts: refusing: game/index.html is ${size!.toLocaleString('en-US')} bytes (max ${INDEX_HTML_MAX_BYTES.toLocaleString('en-US')})`);
+    process.exit(1);
+  }
+}
+
+// Guard 2: every screenshot must be at most 256 KiB (the gate cap).
+function guardScreenshots(): void {
+  const dir = join(here, 'screenshots');
+  let names: string[];
+  try {
+    names = readdirSync(dir);
+  } catch {
+    console.error('main.ts: refusing: screenshots/ is missing');
+    process.exit(1);
+  }
+  for (const name of names!) {
+    const size = statSync(join(dir, name)).size;
+    if (size > DOSSIER_MAX_BYTES) {
+      console.error(`main.ts: refusing: screenshots/${name} is ${size.toLocaleString('en-US')} bytes (max ${DOSSIER_MAX_BYTES.toLocaleString('en-US')})`);
+      process.exit(1);
+    }
+  }
+}
+
+// Guard 3: game/ in total must be at most 48 MiB (the gate cap).
+function guardGameTotal(): void {
+  let total = 0;
+  const stack = [join(here, 'game')];
+  while (stack.length > 0) {
+    const dir = stack.pop()!;
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const p = join(dir, e.name);
+      if (e.isDirectory()) stack.push(p);
+      else if (e.isFile()) total += statSync(p).size;
+    }
+  }
+  if (total > 50331648) {
+    console.error(`main.ts: refusing: game/ totals ${total.toLocaleString('en-US')} bytes (max 50,331,648)`);
+    process.exit(1);
+  }
+}
+
+// Guard 4: the dossier text itself must fit the 160 KiB cap, checked on the
+// built text before anything is written. buildDossier returns bytes, so
+// decode to UTF-8 text first (never JSON.parse the raw byte array).
+function guardDossierText(dossierBytes: Uint8Array): void {
+  const parsed = JSON.parse(Buffer.from(dossierBytes).toString('utf8')) as { text?: string };
+  const textBytes = Buffer.byteLength(parsed.text ?? '', 'utf8');
+  if (textBytes > 163840) {
+    console.error(`main.ts: refusing: dossier text is ${textBytes.toLocaleString('en-US')} bytes (max 163,840)`);
+    process.exit(1);
+  }
+}
+
+guardIndexHtml();
+guardScreenshots();
+guardGameTotal();
 
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
@@ -36,9 +109,11 @@ const caps: DossierCaps = {
   game_path_max_bytes: 1000,
 };
 try {
+  const dossierText = buildDossier(out, caps);
+  guardDossierText(dossierText);
   writeFileSync(
     join(out, 'dossier.json'),
-    buildDossier(out, caps),
+    dossierText,
   );
 } catch (err) {
   if (!(err instanceof DossierError)) throw err;
