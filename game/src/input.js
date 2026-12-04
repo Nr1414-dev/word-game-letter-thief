@@ -28,6 +28,11 @@ function bindInput() {
   document.getElementById('bustRetry').addEventListener('click', () => LT.restartLevel());
   document.getElementById('howtoClose').addEventListener('click', closeHowto);
   document.getElementById('levelsClose').addEventListener('click', closeOverlays);
+  document.getElementById('titlePlay').addEventListener('click', closeTitle);
+  document.getElementById('titleEndless').addEventListener('click', () => { closeTitle(); LT.startEndlessRound(1); });
+  document.getElementById('totalEndless').addEventListener('click', () => { closeOverlays(); LT.startEndlessRound(1); });
+  document.getElementById('totalLevels').addEventListener('click', () => { closeOverlays(); openLevels(); });
+  document.getElementById('totalClose').addEventListener('click', closeTotal);
   document.addEventListener('click', (ev) => {
     if (ev.target.id === 'muteBtn') LT.toggleMute();
     if (ev.target.id === 'helpBtn') openHowto();

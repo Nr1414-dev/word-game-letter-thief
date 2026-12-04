@@ -26,12 +26,18 @@ function renderHeader(S) {
   const h = document.getElementById('hud');
   h.innerHTML = '';
   h.appendChild(el('span', 'title', 'LETTER THIEF'));
-  const lvl = LEVELS[S.levelIdx];
-  h.appendChild(el('span', 'lvl', 'L' + lvl.n + ' · ' + lvl.name));
+  const lvl = curLevel();
+  if (S.mode === 'endless') {
+    h.appendChild(el('span', 'lvl', 'ENDLESS · ROUND ' + lvl.round));
+    h.appendChild(el('span', 'moves', 'TOTAL ' + S.endlessStats.totalScore));
+  } else {
+    h.appendChild(el('span', 'lvl', 'L' + lvl.n + ' · ' + lvl.name));
+  }
   const limit = lvl.par + (lvl.bust ? 0 : CONFIG.slackEarly);
   h.appendChild(el('span', 'moves', 'MOVES ' + S.movesUsed + '/' + lvl.par + ' (max ' + limit + ')'));
+  h.appendChild(el('span', 'hud-break', ''));
   h.appendChild(alarmLights(S.alarm, lvl.bust));
-  if (S.chain > 0) h.appendChild(el('span', 'chain', 'CHAIN x' + (S.chain + 1)));
+  if (S.chain > 0) h.appendChild(el('span', 'chain', 'CHAIN x' + S.chain));
   const mute = el('button', 'hbtn', S.muted ? '🔇' : '🔊');
   mute.id = 'muteBtn';
   mute.title = 'Sound on/off';
@@ -49,9 +55,10 @@ function renderHeader(S) {
 function renderCards(S) {
   const wrap = document.getElementById('cards');
   wrap.innerHTML = '';
-  const lvl = LEVELS[S.levelIdx];
+  const lvl = curLevel();
   S.words.forEach((word, wi) => {
     const card = el('div', 'card' + (wi === 1 ? ' getaway' : ''));
+    if (S.hint && S.hint.recvIdx === wi) card.classList.add('hint-card');
     if (wi === 1) {
       const tag = el('div', 'gtag', '★ GETAWAY ★');
       card.appendChild(tag);
@@ -61,6 +68,7 @@ function renderCards(S) {
     }
     const row = el('div', 'letters');
     const selecting = S.selected && S.selected.wordIdx !== wi;
+    if (selecting) row.classList.add('selecting');
     for (let pos = 0; pos <= word.length; pos++) {
       if (selecting) {
         const slot = el('button', 'slot', '+');
@@ -68,6 +76,11 @@ function renderCards(S) {
         slot.dataset.pos = pos;
         if (S.preview && S.preview.recvIdx === wi && S.preview.slotPos === pos) slot.classList.add('preview-slot');
         row.appendChild(slot);
+      } else {
+        // Faint slot marker at every gap, even with no letter picked:
+        // zero layout width (the "+" overflows the gap) so the row never
+        // wraps, and pointer-events off so it can never eat a tile tap.
+        row.appendChild(el('span', 'slot-faint', '+'));
       }
       if (pos < word.length) {
         const ch = word[pos];
@@ -77,9 +90,8 @@ function renderCards(S) {
         if (isVowel(ch)) t.classList.add('vowel');
         if (S.hot && S.hot === ch && wi !== -1) t.classList.add('hotable');
         if (S.selected && S.selected.wordIdx === wi && S.selected.letterIdx === pos) t.classList.add('lifted');
-        if (S.levelIdx === 0 && wi === 0 && pos === 4) t.classList.add('pulse');
+        if (S.mode === 'campaign' && S.levelIdx === 0 && wi === 0 && pos === 4) t.classList.add('pulse');
         if (S.hint && S.hint.donorIdx === wi && S.hint.letterIdx === pos) t.classList.add('hint-pulse');
-        if (S.hint && S.hint.recvIdx === wi) t.classList.add('hint-card');
         row.appendChild(t);
       }
     }
@@ -102,10 +114,10 @@ function renderFeedback(S) {
   f.textContent = S.feedback || '';
   f.className = 'verdict' + (S.feedbackKind ? ' ' + S.feedbackKind : '');
   const hot = document.getElementById('hotline');
-  if (S.hot && LEVELS[S.levelIdx].hot) {
+  if (S.hot && curLevel().hot) {
     hot.textContent = '🔥 HOT LETTER "' + S.hot + '" — steal it again FREE on your next move!';
     hot.className = 'hotline on';
-  } else if (LEVELS[S.levelIdx].hot) {
+  } else if (curLevel().hot) {
     hot.textContent = 'Steal a letter — it turns HOT. Steal it again next move for FREE.';
     hot.className = 'hotline';
   } else {
@@ -114,7 +126,12 @@ function renderFeedback(S) {
   }
   document.getElementById('undoBtn').disabled = S.history.length === 0;
   document.getElementById('chainLine').textContent =
-    S.bestChain > 0 ? 'Best chain this level: x' + (S.bestChain + 1) : '';
+    S.bestChain > 0 ? 'Best chain this level: x' + S.bestChain : '';
+  // L1 contextual hint: a pulsing arrow + one line above the board, only
+  // until the first steal. The How-to modal no longer auto-opens over L1.
+  const l1hint = document.getElementById('l1hint');
+  l1hint.classList.toggle('show',
+    S.mode === 'campaign' && S.levelIdx === 0 && S.movesUsed === 0 && !S.selected && S.phase === 'play');
 }
 
 function renderOverlays(S) {
@@ -126,13 +143,21 @@ function renderOverlays(S) {
     const w = S.winInfo;
     document.getElementById('winStars').textContent = '★'.repeat(w.stars) + '☆'.repeat(3 - w.stars);
     document.getElementById('winStats').textContent =
-      'Solved in ' + w.movesUsed + ' / par ' + w.par + ' moves · Best chain x' + (w.bestChain + 1) +
+      'Solved in ' + w.movesUsed + ' / par ' + w.par + ' moves · Best chain x' + w.bestChain +
       ' · Score ' + w.score;
+    const lastCampaign = S.mode === 'campaign' && S.levelIdx === LEVELS.length - 1;
     document.getElementById('winNext').textContent =
-      S.levelIdx < LEVELS.length - 1 ? 'NEXT LEVEL ▶' : 'PLAY AGAIN ↻';
+      S.mode === 'endless' ? 'NEXT ROUND ▶'
+      : lastCampaign ? 'CAMPAIGN TOTAL 🏆'
+      : 'NEXT LEVEL ▶';
+    document.getElementById('winRetry').style.display = lastCampaign ? 'none' : '';
+    document.getElementById('winSub').textContent =
+      S.mode === 'endless' ? 'Round ' + S.endlessLevel.round + ' cleared — total score ' + S.endlessStats.totalScore + '. The loot piles up…'
+      : lastCampaign ? "That's all 10 heists — the vault is empty. Play Endless for more loot."
+      : 'The getaway word is yours. The loot is safe… until the next level.';
   }
   if (S.phase === 'busted') {
-    document.getElementById('bustTitle').textContent = S.bustReason || 'Busted!';
+    document.getElementById('bustTitle').textContent = 'BUSTED!';
     document.getElementById('bustText').textContent =
       S.bustReason === 'alarm' ? 'The alarm hit 3 — the guards woke up. Vowels are LOUD: steal them sparingly, or re-steal a HOT letter for free.'
       : 'Out of moves — the vault stayed shut. Undo is free: rewind and try a different steal.';
@@ -145,13 +170,30 @@ function renderLevelSelect(S) {
   LEVELS.forEach((lvl, i) => {
     const b = el('button', 'lvlbtn', '');
     const stars = S.stars[i] || 0;
-    b.innerHTML = '<b>L' + lvl.n + ' ' + lvl.name + '</b><span>' + lvl.start.join(' · ') +
-      ' → ' + lvl.target + ' · par ' + lvl.par + '</span><span class="lstars">' +
+    // Never spoil the target: start words + par + stars only. A level is
+    // locked until the previous one is solved (L1 is always open).
+    const unlocked = i === 0 || (S.stars[i - 1] || 0) > 0;
+    b.innerHTML = '<b>' + (unlocked ? '' : '🔒 ') + 'L' + lvl.n + ' ' + lvl.name + '</b><span>' + lvl.start.join(' · ') +
+      ' · par ' + lvl.par + '</span><span class="lstars">' +
       '★'.repeat(stars) + '☆'.repeat(3 - stars) + '</span>';
-    b.onclick = () => { window.LetterThief.startLevel(i); closeOverlays(); };
+    if (unlocked) b.onclick = () => { window.LetterThief.startLevel(i); closeOverlays(); };
+    else b.disabled = true;
     grid.appendChild(b);
   });
 }
+
+function openTotal() {
+  const totalScore = LEVELS.reduce((sum, _lvl, i) => sum + (window.LetterThief.state.scores[i] || 0), 0);
+  const totalStars = LEVELS.reduce((sum, _lvl, i) => sum + (window.LetterThief.state.stars[i] || 0), 0);
+  document.getElementById('totalBig').textContent = totalScore.toLocaleString('en-US');
+  document.getElementById('totalStats').textContent =
+    'Stars ' + totalStars + ' / 30 · 10 heists · best score per level added up';
+  document.getElementById('total').classList.add('show');
+}
+function closeTotal() { document.getElementById('total').classList.remove('show'); }
+
+function openTitle() { document.getElementById('title').classList.add('show'); }
+function closeTitle() { document.getElementById('title').classList.remove('show'); }
 
 function openHowto() { document.getElementById('howto').classList.add('show'); }
 function closeHowto() { document.getElementById('howto').classList.remove('show'); }
@@ -162,6 +204,8 @@ function openLevels() {
 function closeOverlays() {
   document.getElementById('levels').classList.remove('show');
   closeHowto();
+  closeTitle();
+  closeTotal();
 }
 
 function render(S) {

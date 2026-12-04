@@ -40,6 +40,7 @@ function guardIndexHtml(): void {
 }
 
 // Guard 2: every screenshot must be at most 256 KiB (the gate cap).
+const SHOT_MAX_BYTES = 262144;
 function guardScreenshots(): void {
   const dir = join(here, 'screenshots');
   let names: string[];
@@ -51,8 +52,8 @@ function guardScreenshots(): void {
   }
   for (const name of names!) {
     const size = statSync(join(dir, name)).size;
-    if (size > DOSSIER_MAX_BYTES) {
-      console.error(`main.ts: refusing: screenshots/${name} is ${size.toLocaleString('en-US')} bytes (max ${DOSSIER_MAX_BYTES.toLocaleString('en-US')})`);
+    if (size > SHOT_MAX_BYTES) {
+      console.error(`main.ts: refusing: screenshots/${name} is ${size.toLocaleString('en-US')} bytes (max ${SHOT_MAX_BYTES.toLocaleString('en-US')})`);
       process.exit(1);
     }
   }

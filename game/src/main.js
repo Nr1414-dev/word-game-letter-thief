@@ -22,6 +22,10 @@ const S = {
   bustReason: '',
   winInfo: null,
   stars: {},          // levelIdx -> stars earned (localStorage)
+  scores: {},         // levelIdx -> best score earned (localStorage)
+  mode: 'campaign',   // campaign | endless
+  endlessLevel: null, // the generated round in endless mode { round, start, target, par, hot, bust }
+  endlessStats: null, // { totalScore, bestChain, bestRound } (localStorage)
   muted: false,
 };
 
@@ -32,6 +36,20 @@ function loadStars() {
 }
 function saveStars() {
   try { localStorage.setItem('letter-thief-stars', JSON.stringify(S.stars)); } catch { /* offline-safe */ }
+}
+function loadScores() {
+  try {
+    S.scores = JSON.parse(localStorage.getItem('letter-thief-scores') || '{}');
+  } catch { S.scores = {}; }
+}
+function saveScores() {
+  try { localStorage.setItem('letter-thief-scores', JSON.stringify(S.scores)); } catch { /* offline-safe */ }
+}
+
+// The level the board is playing right now: the campaign level, or the
+// generated endless round. Every render / rules lookup goes through here.
+function curLevel() {
+  return S.mode === 'endless' ? S.endlessLevel : LEVELS[S.levelIdx];
 }
 
 function snapshot() {
@@ -51,6 +69,8 @@ function restore(snap) {
 
 function startLevel(i) {
   const lvl = LEVELS[i];
+  S.mode = 'campaign';
+  S.endlessLevel = null;
   S.levelIdx = i;
   S.words = lvl.start.slice();
   S.movesUsed = 0;
@@ -70,7 +90,35 @@ function startLevel(i) {
   S.feedbackKind = 'info';
   closeOverlays();
   render(S);
-  if (i === 0) openHowto();
+}
+
+// Start endless round `round` (1-based). With keep=true the already
+// generated round is replayed (REPLAY / retry after a bust); otherwise a
+// fresh round is generated. Campaign progress is untouched.
+function startEndlessRound(round, keep) {
+  S.mode = 'endless';
+  if (!keep || !S.endlessLevel || S.endlessLevel.round !== round) {
+    S.endlessLevel = generateEndlessRound(round, Math.random);
+  }
+  const lvl = S.endlessLevel;
+  S.words = lvl.start.slice();
+  S.movesUsed = 0;
+  S.alarm = 0;
+  S.hot = null;
+  S.chain = 0;
+  S.bestChain = 0;
+  S.history = [];
+  S.hintUsed = false;
+  S.hint = null;
+  S.selected = null;
+  S.preview = null;
+  S.phase = 'play';
+  S.bustReason = '';
+  S.winInfo = null;
+  S.feedback = 'Endless round ' + lvl.round + ' — make the middle word ' + lvl.target + '.';
+  S.feedbackKind = 'info';
+  closeOverlays();
+  render(S);
 }
 
 function tapLetter(w, i) {
@@ -110,7 +158,7 @@ function tapSlot(w, pos) {
   }
   S.preview = {
     donorIdx: sel.wordIdx, letterIdx: sel.letterIdx, recvIdx: w, slotPos: pos,
-    donorWord: v.donorWord, recvWord: v.recvWord, target: v.after[1] === LEVELS[S.levelIdx].target,
+    donorWord: v.donorWord, recvWord: v.recvWord, target: v.after[1] === curLevel().target,
   };
   S.feedback = S.preview.target ? 'Clean getaway!'
     : 'Both real words — but not the getaway word';
@@ -123,7 +171,7 @@ function commitSteal() {
   const p = S.preview;
   if (!p) return;
   S.history.push(snapshot());
-  const lvl = LEVELS[S.levelIdx];
+  const lvl = curLevel();
   const res = applySteal(
     { words: S.words, movesUsed: S.movesUsed, alarm: S.alarm, hot: S.hot, chain: S.chain, bestChain: S.bestChain },
     lvl, p.donorIdx, p.letterIdx, p.recvIdx, p.slotPos);
@@ -141,8 +189,17 @@ function commitSteal() {
     const stars = starsFor(lvl, S.movesUsed, S.hintUsed);
     const score = scoreFor(stars, S.bestChain);
     S.winInfo = { stars, movesUsed: S.movesUsed, par: lvl.par, bestChain: S.bestChain, score };
-    S.stars[S.levelIdx] = Math.max(S.stars[S.levelIdx] || 0, stars);
-    saveStars();
+    if (S.mode === 'endless') {
+      S.endlessStats.totalScore += score;
+      S.endlessStats.bestChain = Math.max(S.endlessStats.bestChain, S.bestChain);
+      S.endlessStats.bestRound = Math.max(S.endlessStats.bestRound, S.endlessLevel.round);
+      saveEndless(S.endlessStats);
+    } else {
+      S.stars[S.levelIdx] = Math.max(S.stars[S.levelIdx] || 0, stars);
+      saveStars();
+      S.scores[S.levelIdx] = Math.max(S.scores[S.levelIdx] || 0, score);
+      saveScores();
+    }
     S.phase = 'won';
     S.feedback = 'Clean getaway! Vault cracked.';
     S.feedbackKind = 'good';
@@ -171,7 +228,7 @@ function commitSteal() {
 
 // Direct apply used only by ?shot= staging (deterministic, no animation).
 function debugCommit(donorIdx, letterIdx, recvIdx, slotPos) {
-  const lvl = LEVELS[S.levelIdx];
+  const lvl = curLevel();
   const res = applySteal(
     { words: S.words, movesUsed: S.movesUsed, alarm: S.alarm, hot: S.hot, chain: S.chain, bestChain: S.bestChain },
     lvl, donorIdx, letterIdx, recvIdx, slotPos);
@@ -185,8 +242,17 @@ function debugCommit(donorIdx, letterIdx, recvIdx, slotPos) {
   if (res.won) {
     const stars = starsFor(lvl, S.movesUsed, S.hintUsed);
     S.winInfo = { stars, movesUsed: S.movesUsed, par: lvl.par, bestChain: S.bestChain, score: scoreFor(stars, S.bestChain) };
-    S.stars[S.levelIdx] = Math.max(S.stars[S.levelIdx] || 0, stars);
-    saveStars();
+    if (S.mode === 'endless') {
+      S.endlessStats.totalScore += S.winInfo.score;
+      S.endlessStats.bestChain = Math.max(S.endlessStats.bestChain, S.bestChain);
+      S.endlessStats.bestRound = Math.max(S.endlessStats.bestRound, S.endlessLevel.round);
+      saveEndless(S.endlessStats);
+    } else {
+      S.stars[S.levelIdx] = Math.max(S.stars[S.levelIdx] || 0, stars);
+      saveStars();
+      S.scores[S.levelIdx] = Math.max(S.scores[S.levelIdx] || 0, S.winInfo.score);
+      saveScores();
+    }
     S.phase = 'won';
   }
   return true;
@@ -206,7 +272,7 @@ function undo() {
 
 function hint() {
   if (S.phase !== 'play') return;
-  const lvl = LEVELS[S.levelIdx];
+  const lvl = curLevel();
   const h = findHint(S.words, lvl.target, 6);
   if (!h) {
     S.feedback = 'No hint — no short path from here. Undo and try another steal.';
@@ -230,11 +296,15 @@ function cancel() {
   render(S);
 }
 
-function restartLevel() { startLevel(S.levelIdx); }
+function restartLevel() {
+  if (S.mode === 'endless') startEndlessRound(S.endlessLevel.round, true);
+  else startLevel(S.levelIdx);
+}
 
 function nextLevel() {
+  if (S.mode === 'endless') { startEndlessRound(S.endlessLevel.round + 1); return; }
   if (S.levelIdx < LEVELS.length - 1) startLevel(S.levelIdx + 1);
-  else startLevel(S.levelIdx);
+  else openTotal();
 }
 
 function toggleMute() {
@@ -283,11 +353,13 @@ function flyLetter(p) {
 
 window.LetterThief = {
   WORDS, LEVELS, validateSteal, state: S,
-  startLevel, tapLetter, tapSlot, undo, hint, cancel, restartLevel,
+  startLevel, startEndlessRound, curLevel, tapLetter, tapSlot, undo, hint, cancel, restartLevel,
   nextLevel, toggleMute, debugCommit,
 };
 
 loadStars();
+loadScores();
+S.endlessStats = loadEndless();
 bindInput();
 const params = new URLSearchParams(location.search);
 const shot = params.get('shot');
@@ -297,4 +369,5 @@ if (shot) {
   stageShot(shot);
 } else {
   startLevel(0);
+  openTitle();
 }
