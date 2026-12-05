@@ -4,7 +4,7 @@
   * { box-sizing: border-box; }
   html, body { margin: 0; min-height: 100%; background: #f6efdc; color: #22252e;
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  #stage { max-width: 1080px; margin: 0 auto; padding: 18px 20px 30px; position: relative; }
+  #stage { max-width: 1080px; margin: 0 auto; padding: 12px 20px 10px; position: relative; }
   #hud { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
   .title { font-size: 28px; font-weight: 900; letter-spacing: 2px; color: #22252e; }
   .lvl { font-weight: 700; color: #5a5f6b; }
@@ -21,15 +21,13 @@
   .hbtn + .hbtn { margin-left: 0; }
   #hud .hbtn { margin-left: 0; }
   #hud .hbtn:first-of-type { margin-left: auto; }
-  .tagline { color: #5a5f6b; margin: 10px 0 4px; font-size: 15px; }
-  .tagline b { color: #d93a17; }
-  #cards { display: flex; gap: 16px; margin-top: 14px; }
-  .card { flex: 1; background: #fffdf4; border: 2px solid #22252e; border-radius: 14px; padding: 12px; min-height: 190px; }
+  #cards { display: flex; gap: 16px; margin-top: 10px; }
+  .card { flex: 1; background: #fffdf4; border: 2px solid #22252e; border-radius: 14px; padding: 12px; min-height: 150px; }
   .card.getaway { border-color: #d93a17; background: #fff1e6; box-shadow: 0 0 24px rgba(217,58,23,.25); }
   .gtag { color: #d93a17; font-weight: 900; letter-spacing: 1px; font-size: 14px; }
   .ctag { color: #5a5f6b; font-weight: 700; letter-spacing: 1px; font-size: 12px; }
   .target { color: #22252e; font-weight: 700; margin-top: 4px; font-size: 15px; }
-  .letters { display: flex; gap: 2px; align-items: center; margin-top: 26px; flex-wrap: wrap; }
+  .letters { display: flex; gap: 2px; align-items: center; margin-top: 18px; flex-wrap: wrap; }
   /* Letters are the most dominant element on the board: big ink tiles. */
   .tile { width: 46px; height: 58px; font-size: 30px; font-weight: 900; color: #22252e;
     background: #fffdf4; border: 2px solid #22252e; border-radius: 8px; cursor: pointer; }
@@ -64,26 +62,26 @@
     background: none; border: none; padding: 0; }
   .letters.selecting { gap: 0; }
   .letters.selecting .tile { width: 29px; height: 54px; font-size: 22px; }
-  #ghost { min-height: 30px; margin-top: 12px; }
+  #ghost { min-height: 24px; margin-top: 8px; }
   .ghost-line { font-size: 22px; font-weight: 800; color: #5a5f6b; letter-spacing: 2px; }
   .ghost-line .mv { color: #d93a17; }
   .ghost-label { font-size: 12px; font-weight: 900; letter-spacing: 2px; color: #5a5f6b; }
   /* The verdict line is a banner (v2.1): big, coloured, impossible to miss.
      Success is green, a dead end is red-orange, info stays quiet. */
-  .verdict { min-height: 30px; font-size: 20px; font-weight: 800; margin: 6px 0;
-    padding: 10px 14px; border-radius: 10px; border: 2px solid transparent; }
+  .verdict { min-height: 30px; font-size: 20px; font-weight: 800; margin: 4px 0;
+    padding: 8px 14px; border-radius: 10px; border: 2px solid transparent; }
   .verdict.good { color: #14532d; background: #dff2e4; border-color: #1d7a4d; font-size: 26px; }
   .verdict.bad { color: #8f1d0b; background: #ffe3dc; border-color: #d93a17; font-size: 26px; }
   .verdict.warn { color: #7c2d12; background: #ffe9d6; border-color: #d93a17; font-size: 26px; }
   .verdict.info { color: #22252e; background: #fffdf4; border-color: #d8cdb2; }
   .hotline { min-height: 26px; font-weight: 800; color: #d93a17; font-size: 16px; }
   #chainLine { color: #5a5f6b; min-height: 20px; }
-  #controls { display: flex; gap: 10px; margin-top: 12px; }
-  .bigbtn { flex: 1; padding: 14px; font-size: 17px; font-weight: 900; border-radius: 10px;
+  #controls { display: flex; gap: 10px; margin-top: 8px; }
+  .bigbtn { flex: 1; padding: 12px; font-size: 17px; font-weight: 900; border-radius: 10px;
     border: 2px solid #22252e; background: #22252e; color: #f6efdc; cursor: pointer; }
   .bigbtn:hover { border-color: #d93a17; }
   .bigbtn:disabled { opacity: .4; cursor: default; }
-  .rules-strip { margin-top: 18px; color: #5a5f6b; font-size: 16px; line-height: 1.5; }
+  .rules-strip { margin-top: 10px; color: #5a5f6b; font-size: 16px; line-height: 1.5; }
   .rules-strip b { color: #22252e; }
   .hud-break { display: none; }
   .l1hint { display: none; margin-top: 10px; font-size: 16px; font-weight: 700; color: #d93a17; }
@@ -97,24 +95,24 @@
     repeating-linear-gradient(115deg, transparent 0 110px, rgba(34,37,46,.03) 110px 220px),
     linear-gradient(115deg, #f6efdc 0%, #fbf6e9 55%, #f3e8cc 100%); padding: 0; }
   .title-wrap { position: relative; width: 100%; max-width: 1080px; margin: 0 auto;
-    padding: 24px 24px 90px; text-align: center; }
-  .title-thief { position: absolute; top: 8px; right: 20px; width: 150px; height: auto; }
+    padding: 24px 24px 64px; text-align: center; }
+  .title-thief { position: absolute; top: 24px; right: 20px; width: 150px; height: auto; }
   .title-eyebrow { color: #d93a17; letter-spacing: 6px; font-weight: 800; font-size: 17px; }
-  .title-hero { font-size: 72px; font-weight: 900; letter-spacing: 6px; margin: 6px 0 0;
+  .title-hero { font-size: 60px; font-weight: 900; letter-spacing: 6px; margin: 6px 0 0;
     color: #22252e; line-height: 1; }
   .title-hero .hot { color: #d93a17; }
-  .title-rule { width: 340px; height: 3px; background: #d93a17; margin: 14px auto 0; }
-  .hero { margin: 18px auto 0; display: inline-block; }
-  .hero-label { font-size: 12px; font-weight: 900; letter-spacing: 3px; color: #5a5f6b; margin: 6px 0; }
+  .title-rule { width: 340px; height: 3px; background: #d93a17; margin: 10px auto 0; }
+  .hero { margin: 10px auto 0; display: inline-block; }
+  .hero-label { font-size: 12px; font-weight: 900; letter-spacing: 3px; color: #5a5f6b; margin: 4px 0; }
   .hero-row3 { display: flex; gap: 22px; justify-content: center; align-items: center; }
-  .hero-mid-row { display: flex; gap: 26px; justify-content: center; align-items: center; margin: 8px 0; }
+  .hero-mid-row { display: flex; gap: 26px; justify-content: center; align-items: center; margin: 6px 0; }
   .hword { display: flex; gap: 4px; }
-  .ht { width: 54px; height: 64px; display: flex; align-items: center; justify-content: center;
-    font-size: 34px; font-weight: 900; color: #22252e; background: #fffdf4;
+  .ht { width: 46px; height: 56px; display: flex; align-items: center; justify-content: center;
+    font-size: 30px; font-weight: 900; color: #22252e; background: #fffdf4;
     border: 2px solid #22252e; border-radius: 8px; }
   .ht.hot { background: #d93a17; color: #fff; border-color: #d93a17;
     box-shadow: 0 0 22px rgba(217,58,23,.45); }
-  .ht.big { width: 84px; height: 84px; font-size: 52px; background: #d93a17;
+  .ht.big { width: 72px; height: 72px; font-size: 44px; background: #d93a17;
     color: #fff; border-color: #d93a17;
     box-shadow: 0 0 30px rgba(217,58,23,.55), 0 0 60px rgba(217,58,23,.25); }
   .ht.empty { background: transparent; border: 2px dashed #b09a6a; color: #b09a6a; }
@@ -126,11 +124,11 @@
     transform: rotate(8deg); box-shadow: 0 2px 10px rgba(0,0,0,.25); }
   .free-pill { border: 2px solid #d93a17; color: #d93a17; border-radius: 20px;
     padding: 6px 14px; font-weight: 900; font-size: 15px; white-space: nowrap; }
-  .title-caption { font-size: 21px; font-weight: 700; color: #22252e; margin: 18px 0 0; }
-  .title-btns { display: flex; gap: 10px; justify-content: center; margin-top: 22px; }
+  .title-caption { font-size: 20px; font-weight: 700; color: #22252e; margin: 12px 0 0; }
+  .title-btns { display: flex; gap: 10px; justify-content: center; margin-top: 14px; }
   .title-btns .bigbtn { flex: 0 1 auto; min-width: 200px; }
   .play-btn { background: #d93a17; color: #fff; border-color: #d93a17; font-size: 21px; }
-  .title-sub { color: #5a5f6b; font-size: 15px; margin: 14px 0 0; }
+  .title-sub { color: #5a5f6b; font-size: 15px; margin: 10px 0 0; }
   #totalBig { font-size: 44px; color: #d93a17; letter-spacing: 2px; text-align: center; font-weight: 900; }
   #totalStats { text-align: center; font-size: 17px; }
   .overlay { display: none; position: fixed; inset: 0; background: rgba(34,37,46,.72);
@@ -160,6 +158,21 @@
     font-size: 30px; font-weight: 900; background: #d93a17; color: #fff; border-radius: 8px;
     z-index: 5; transition: left .38s ease, top .38s ease; pointer-events: none; }
   .fly.freeze { transition: none; box-shadow: 0 0 26px rgba(217,58,23,.8); }
+  /* Mid-width squeeze (v2.2): gameplay shots render at 960x540, so tiles,
+     slots and the dead-end banner shrink just enough that a 6-letter word
+     (EVENTS) fits one row and the whole stack fits 540px tall. Desktop
+     1280px play is untouched; phones keep the 700px rules below. */
+  @media (max-width: 1000px) {
+    .title { font-size: 24px; }
+    .hbtn { width: 32px; height: 32px; font-size: 16px; }
+    .tile { width: 40px; height: 48px; font-size: 26px; }
+    .slot { height: 48px; }
+    .slot.preview-slot { height: 48px; font-size: 20px; }
+    .letters.selecting .tile { width: 29px; height: 48px; font-size: 20px; }
+    .fly { width: 40px; height: 48px; line-height: 48px; font-size: 26px; }
+    .verdict.good, .verdict.bad, .verdict.warn { font-size: 22px; }
+    .rules-strip { font-size: 15px; }
+  }
   @media (max-width: 700px) {
     #cards { flex-direction: column; }
     .tile { width: 44px; height: 54px; font-size: 28px; }

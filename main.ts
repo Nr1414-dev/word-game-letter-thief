@@ -9,7 +9,7 @@
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
-import { cpSync, existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { closeSync, lstatSync, openSync, readdirSync, readSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -141,11 +141,90 @@ function guardScreenshotSet(): void {
   }
 }
 
+// Guard 7 (v2.2): every screenshot must be a JPEG at the v2.2 shot size —
+// the cover 1280x720, the three gameplay shots 960x540 (smaller viewport,
+// so the UI reads bigger in the judge's thumbnails). Dimensions come from
+// the JPEG SOF marker, not the filename. A wrong-size shot would silently
+// change the contact sheet the judge sees, so refuse rather than ship it.
+const SHOT_DIMS: Record<string, [number, number]> = {
+  '1-cover.jpg': [1280, 720],
+  '2-preview.jpg': [960, 540],
+  '3-deadend.jpg': [960, 540],
+  '4-win.jpg': [960, 540],
+};
+function jpegDims(buf: Buffer): [number, number] | null {
+  if (buf.length < 4 || buf[0] !== 0xff || buf[1] !== 0xd8) return null;
+  let off = 2;
+  while (off + 4 <= buf.length) {
+    if (buf[off] !== 0xff) return null;
+    const marker = buf[off + 1]!;
+    if (marker === 0xd9 || marker === 0xda) return null; // EOI / SOS: no SOF before scan data
+    if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) { off += 2; continue; }
+    const len = buf.readUInt16BE(off + 2);
+    if (marker === 0xc0 || marker === 0xc2) {
+      if (off + 2 + len > buf.length || len < 7) return null;
+      return [buf.readUInt16BE(off + 7), buf.readUInt16BE(off + 5)];
+    }
+    off += 2 + len;
+  }
+  return null;
+}
+function guardShotDims(): void {
+  const dir = join(here, 'screenshots');
+  for (const [name, [wantW, wantH]] of Object.entries(SHOT_DIMS)) {
+    const dims = jpegDims(readFileSync(join(dir, name)).subarray(0, 65536));
+    if (!dims) {
+      console.error(`main.ts: refusing: screenshots/${name} is not a JPEG with a readable SOF marker`);
+      process.exit(1);
+    }
+    if (dims[0] !== wantW || dims[1] !== wantH) {
+      console.error(`main.ts: refusing: screenshots/${name} is ${dims[0]}x${dims[1]} (expected ${wantW}x${wantH})`);
+      process.exit(1);
+    }
+  }
+}
+
+// Guard 8 (v2.2): shots.json must list exactly the 4 shots this entry
+// promises, with the queries and viewports the screenshot script renders
+// (cover 1280x720, gameplay 960x540). A stale shots.json — a fifth shot,
+// a renamed file, a wrong viewport — would make the screenshots and the
+// dossier disagree about what the judge sees, so refuse rather than ship.
+const SHOT_SPECS: { name: string; query: string; width: number; height: number }[] = [
+  { name: '1-cover.jpg', query: '?shot=title&seed=1', width: 1280, height: 720 },
+  { name: '2-preview.jpg', query: '?shot=preview&seed=1', width: 960, height: 540 },
+  { name: '3-deadend.jpg', query: '?shot=deadend&seed=1', width: 960, height: 540 },
+  { name: '4-win.jpg', query: '?shot=win&seed=1', width: 960, height: 540 },
+];
+function guardShotsJson(): void {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(readFileSync(join(here, 'shots.json'), 'utf8'));
+  } catch {
+    console.error('main.ts: refusing: shots.json is missing or not valid JSON');
+    process.exit(1);
+  }
+  if (!Array.isArray(parsed) || parsed.length !== SHOT_SPECS.length) {
+    console.error(`main.ts: refusing: shots.json must list exactly ${SHOT_SPECS.length} shots`);
+    process.exit(1);
+  }
+  for (let i = 0; i < SHOT_SPECS.length; i++) {
+    const want = SHOT_SPECS[i]!;
+    const got = parsed[i] as { name?: unknown; query?: unknown; viewport?: { width?: unknown; height?: unknown } };
+    const vp = got.viewport ?? {};
+    if (got.name !== want.name || got.query !== want.query || vp.width !== want.width || vp.height !== want.height) {
+      console.error(`main.ts: refusing: shots.json[${i}] is ${JSON.stringify(got)} (expected ${want.name} ${want.query} ${want.width}x${want.height})`);
+      process.exit(1);
+    }
+  }
+}
+
 guardIndexHtml();
 guardScreenshots();
 guardGameTotal();
 guardGameEntries();
 guardScreenshotSet();
+guardShotDims();
+guardShotsJson();
 
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });

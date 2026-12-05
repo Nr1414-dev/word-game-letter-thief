@@ -1,1 +1,1 @@
-[{"name":"1-cover.jpg","query":"?shot=title&seed=1"},{"name":"2-preview.jpg","query":"?shot=preview&seed=1"},{"name":"3-deadend.jpg","query":"?shot=deadend&seed=1"},{"name":"4-win.jpg","query":"?shot=win&seed=1"}]
+[{"name":"1-cover.jpg","query":"?shot=title&seed=1","viewport":{"height":720,"width":1280}},{"name":"2-preview.jpg","query":"?shot=preview&seed=1","viewport":{"height":540,"width":960}},{"name":"3-deadend.jpg","query":"?shot=deadend&seed=1","viewport":{"height":540,"width":960}},{"name":"4-win.jpg","query":"?shot=win&seed=1","viewport":{"height":540,"width":960}}]

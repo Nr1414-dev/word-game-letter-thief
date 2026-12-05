@@ -123,7 +123,7 @@ function renderCards(S) {
   ghost.innerHTML = '';
   if (S.preview) {
     const p = S.preview;
-    ghost.appendChild(el('div', 'ghost-label', 'PREVIEW — TAP THE SAME SLOT AGAIN TO COMMIT'));
+    ghost.appendChild(el('div', 'ghost-label', 'PREVIEW'));
     ghost.appendChild(ghostLine(p.donorBefore, p.donorWord, p.letterIdx, -1));
     ghost.appendChild(ghostLine(p.recvBefore, p.recvWord, -1, p.slotPos));
   }
