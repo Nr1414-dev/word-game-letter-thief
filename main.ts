@@ -89,9 +89,35 @@ function guardDossierText(dossierBytes: Uint8Array): void {
   }
 }
 
+// Guard 5: game/ must hold at most 993 entries (files + directories) and
+// no symlinks (the gate cap). Counts entries the way the dossier walk
+// does, so a refusal here matches a refusal there.
+function guardGameEntries(): void {
+  const root = join(here, 'game');
+  let entries = 0;
+  const stack = [root];
+  while (stack.length > 0) {
+    const dir = stack.pop()!;
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      entries++;
+      const p = join(dir, e.name);
+      if (e.isSymbolicLink()) {
+        console.error(`main.ts: refusing: game/ contains a symlink: ${p}`);
+        process.exit(1);
+      }
+      if (e.isDirectory()) stack.push(p);
+    }
+  }
+  if (entries > 993) {
+    console.error(`main.ts: refusing: game/ has ${entries.toLocaleString('en-US')} entries (max 993)`);
+    process.exit(1);
+  }
+}
+
 guardIndexHtml();
 guardScreenshots();
 guardGameTotal();
+guardGameEntries();
 
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });

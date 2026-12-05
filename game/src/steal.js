@@ -6,11 +6,16 @@
 // word at a chosen slot. Both resulting words must be real words (in
 // WORD_SET). The middle word (slot 1) is the getaway target.
 //
-// Costs: a steal normally costs 1 paid move. Stealing a vowel costs +1
-// Alarm. The letter just stolen is HOT (L5+ levels only): stealing that
-// same letter again on the very next move costs 0 moves and 0 Alarm.
-// After the next steal (hot or not) the hot letter becomes the letter
-// just stolen. Undo restores the snapshot, hot state included.
+// Costs (v2, P3-LITE): a steal normally costs 1 paid move. There is NO
+// vowel alarm any more — stealing a vowel is just a steal. The ONLY thing
+// that raises the Alarm is committing a DEAD-END steal (see deadend.js):
+// a valid steal after which the getaway word can no longer be reached
+// within the paid moves left. That check lives in main.js, not here,
+// because it needs the solver. The letter just stolen is HOT (L5+ levels
+// only): stealing that same letter again on the very next move costs 0
+// moves. After the next steal (hot or not) the hot letter becomes the
+// letter just stolen. Undo restores the snapshot, hot state included —
+// but NOT the Alarm (main.js keeps it; see restore()/undo() there).
 
 function isVowel(ch) {
   return CONFIG.vowels.indexOf(ch) >= 0;
@@ -47,29 +52,27 @@ function validateSteal(words, donorIdx, letterIdx, recvIdx, slotPos) {
 // state: { words, movesUsed, alarm, hot, chain, bestChain }.
 // hot is the letter that is hot for THIS move (null when none), and the
 // level decides whether hot rules apply at all (level.hot).
-// Returns { state, free, loud, busted } — free = hot re-steal (0 cost),
-// loud = a vowel was stolen (alarm +1, unless free), busted = alarm hit 3.
+// Returns { state, free, won, outOfMoves, moveLimit } — free = hot
+// re-steal (0 cost). The alarm is NOT touched here: only a dead-end commit
+// raises it, and that verdict comes from the solver in main.js.
 function applySteal(state, level, donorIdx, letterIdx, recvIdx, slotPos) {
   const v = validateSteal(state.words, donorIdx, letterIdx, recvIdx, slotPos);
   if (!v.ok) return { state, valid: false, reason: v.reason };
   const free = level.hot && state.hot !== null && state.hot === v.ch;
-  const loud = !free && isVowel(v.ch);
   const movesUsed = state.movesUsed + (free ? 0 : 1);
-  const alarm = state.alarm + (loud ? 1 : 0);
   const chain = state.chain + 1;
   const next = {
     words: v.after,
     movesUsed,
-    alarm,
+    alarm: state.alarm,
     hot: level.hot ? v.ch : null,
     chain,
     bestChain: Math.max(state.bestChain, chain),
   };
   const won = next.words[1] === level.target;
   const moveLimit = level.par + (level.bust ? 0 : CONFIG.slackEarly);
-  const busted = !won && level.bust && alarm >= CONFIG.alarmMax;
   const outOfMoves = !won && movesUsed >= moveLimit;
-  return { state: next, valid: true, free, loud, won, busted, outOfMoves, moveLimit };
+  return { state: next, valid: true, free, won, outOfMoves, moveLimit };
 }
 
 // Stars for a finished level: 3 in par, 2 in par+1, else 1; any hint caps 1.

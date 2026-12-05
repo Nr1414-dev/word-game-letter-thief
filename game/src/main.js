@@ -58,10 +58,14 @@ function snapshot() {
     hot: S.hot, chain: S.chain, bestChain: S.bestChain,
   };
 }
+// v2 (P3-LITE): Undo rewinds the BOARD but never refunds the Alarm.
+// The snapshot's alarm is discarded and the live alarm kept, so a
+// dead-end commit stays paid for even after the player rewinds past it.
 function restore(snap) {
+  const alarmKept = S.alarm;
   S.words = snap.words.slice();
   S.movesUsed = snap.movesUsed;
-  S.alarm = snap.alarm;
+  S.alarm = alarmKept;
   S.hot = snap.hot;
   S.chain = snap.chain;
   S.bestChain = snap.bestChain;
@@ -160,22 +164,27 @@ function tapSlot(w, pos) {
     donorIdx: sel.wordIdx, letterIdx: sel.letterIdx, recvIdx: w, slotPos: pos,
     donorWord: v.donorWord, recvWord: v.recvWord, target: v.after[1] === curLevel().target,
   };
-  S.feedback = S.preview.target ? 'Clean getaway!'
-    : 'Both real words — but not the getaway word';
-  S.feedbackKind = S.preview.target ? 'good' : 'info';
+  // v2 (P3-LITE): the preview shows both resulting words and NOTHING else —
+  // no "Clean getaway!", no star hint, no win/lose verdict of any kind.
+  // The player must judge the words themselves; the verdict comes only
+  // after the commit. (S.preview.target is kept for the commit path, but
+  // it is never shown here.)
+  S.feedback = 'Tap the same slot again to commit — no verdict until you commit.';
+  S.feedbackKind = 'info';
   blip(520);
   render(S);
 }
 
-function commitSteal() {
-  const p = S.preview;
-  if (!p) return;
+// Commit one steal. Shared by tapSlot's double-tap and by debugCommit
+// (?shot= staging), so a staged commit follows exactly the same rules as
+// a played one — including the dead-end Alarm. Returns false when invalid.
+function doCommit(p) {
   S.history.push(snapshot());
   const lvl = curLevel();
   const res = applySteal(
     { words: S.words, movesUsed: S.movesUsed, alarm: S.alarm, hot: S.hot, chain: S.chain, bestChain: S.bestChain },
     lvl, p.donorIdx, p.letterIdx, p.recvIdx, p.slotPos);
-  if (!res.valid) { S.preview = null; render(S); return; }
+  if (!res.valid) { S.history.pop(); return false; }
   S.words = res.state.words;
   S.movesUsed = res.state.movesUsed;
   S.alarm = res.state.alarm;
@@ -184,7 +193,6 @@ function commitSteal() {
   S.bestChain = res.state.bestChain;
   S.selected = null;
   S.preview = null;
-  flyLetter(p);
   if (res.won) {
     const stars = starsFor(lvl, S.movesUsed, S.hintUsed);
     const score = scoreFor(stars, S.bestChain);
@@ -204,12 +212,6 @@ function commitSteal() {
     S.feedback = 'Clean getaway! Vault cracked.';
     S.feedbackKind = 'good';
     blip(880, 'win');
-  } else if (res.busted) {
-    S.phase = 'busted';
-    S.bustReason = 'alarm';
-    S.feedback = 'BUSTED! The alarm hit 3.';
-    S.feedbackKind = 'bad';
-    blip(120, 'bad');
   } else if (res.outOfMoves) {
     S.phase = 'busted';
     S.bustReason = 'moves';
@@ -217,45 +219,51 @@ function commitSteal() {
     S.feedbackKind = 'bad';
     blip(120, 'bad');
   } else {
-    S.feedback = (res.free ? 'HOT re-steal — FREE! ' : '') +
-      (res.loud ? 'LOUD! Vowel stolen — Alarm +1. ' : '') +
-      'Moves ' + S.movesUsed + '/' + lvl.par + '.';
-    S.feedbackKind = res.loud ? 'warn' : 'info';
-    blip(res.free ? 760 : 600);
+    // P3-LITE: the solver judges the commit. A DEAD-END — no way left to
+    // the getaway word within the paid moves left — raises the Alarm by 1.
+    // A move that still leaves a path open costs NO Alarm, even when it is
+    // not the target yet: progress (including the first Hot Letter step)
+    // is never punished. Invalid steals never reach this code — the
+    // preview rejects them with a shake and no Alarm.
+    const movesLeft = res.moveLimit - S.movesUsed;
+    const dead = isDeadEnd(S.words, lvl.target, S.movesUsed, S.hot, !!lvl.hot, res.moveLimit, WORD_SET);
+    if (dead) {
+      S.alarm += 1;
+      if (lvl.bust && S.alarm >= CONFIG.alarmMax) {
+        S.phase = 'busted';
+        S.bustReason = 'alarm';
+        S.feedback = 'BUSTED! The alarm hit 3 — three dead ends woke the guards.';
+        S.feedbackKind = 'bad';
+        blip(120, 'bad');
+      } else {
+        S.feedback = 'Dead end — no way to ' + lvl.target + ' from here with ' +
+          movesLeft + (movesLeft === 1 ? ' move' : ' moves') + ' left. Alarm +1.';
+        S.feedbackKind = 'warn';
+        blip(140, 'bad');
+      }
+    } else {
+      S.feedback = (res.free ? 'HOT re-steal — FREE! ' : '') +
+        'Steal stands. Moves ' + S.movesUsed + '/' + lvl.par + '.';
+      S.feedbackKind = res.free ? 'good' : 'info';
+      blip(res.free ? 760 : 600);
+    }
   }
   render(S);
+  return true;
+}
+
+function commitSteal() {
+  const p = S.preview;
+  if (!p) return;
+  if (doCommit(p)) flyLetter(p);
+  else { S.preview = null; render(S); }
 }
 
 // Direct apply used only by ?shot= staging (deterministic, no animation).
+// Same rules as a played commit: history is pushed (so staging can undo),
+// and a dead-end staged commit raises the Alarm for real.
 function debugCommit(donorIdx, letterIdx, recvIdx, slotPos) {
-  const lvl = curLevel();
-  const res = applySteal(
-    { words: S.words, movesUsed: S.movesUsed, alarm: S.alarm, hot: S.hot, chain: S.chain, bestChain: S.bestChain },
-    lvl, donorIdx, letterIdx, recvIdx, slotPos);
-  if (!res.valid) return false;
-  S.words = res.state.words;
-  S.movesUsed = res.state.movesUsed;
-  S.alarm = res.state.alarm;
-  S.hot = res.state.hot;
-  S.chain = res.state.chain;
-  S.bestChain = res.state.bestChain;
-  if (res.won) {
-    const stars = starsFor(lvl, S.movesUsed, S.hintUsed);
-    S.winInfo = { stars, movesUsed: S.movesUsed, par: lvl.par, bestChain: S.bestChain, score: scoreFor(stars, S.bestChain) };
-    if (S.mode === 'endless') {
-      S.endlessStats.totalScore += S.winInfo.score;
-      S.endlessStats.bestChain = Math.max(S.endlessStats.bestChain, S.bestChain);
-      S.endlessStats.bestRound = Math.max(S.endlessStats.bestRound, S.endlessLevel.round);
-      saveEndless(S.endlessStats);
-    } else {
-      S.stars[S.levelIdx] = Math.max(S.stars[S.levelIdx] || 0, stars);
-      saveStars();
-      S.scores[S.levelIdx] = Math.max(S.scores[S.levelIdx] || 0, S.winInfo.score);
-      saveScores();
-    }
-    S.phase = 'won';
-  }
-  return true;
+  return doCommit({ donorIdx, letterIdx, recvIdx, slotPos });
 }
 
 function undo() {
@@ -264,7 +272,7 @@ function undo() {
   S.selected = null;
   S.preview = null;
   S.phase = 'play';
-  S.feedback = 'Undone — back to before that steal.';
+  S.feedback = 'Undone — board rewound, but the Alarm stays.';
   S.feedbackKind = 'info';
   blip(440);
   render(S);

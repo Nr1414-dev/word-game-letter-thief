@@ -16,7 +16,9 @@ const CONFIG = {
   blue: '#6db3ff',
   // Gameplay constants.
   alarmMax: 3,          // 3 alarm lights; the 3rd busts the level (L5+ only)
-  slackEarly: 2,        // L1-4 move limit = par + 2
+  slackEarly: 0,        // v2: NO slack — L1-4 move limit = par, so a wrong
+                        // commit can cost an Alarm from level 1 (v1: par + 2,
+                        // which left the Alarm with nothing to bite on)
   vowels: 'AEIOU',
   // Scoring: 100 per star + 25 per best chain link.
   scorePerStar: 100,

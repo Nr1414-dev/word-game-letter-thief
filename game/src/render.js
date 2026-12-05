@@ -17,6 +17,10 @@ function alarmLights(alarm, active) {
     dot.textContent = '●';
     wrap.appendChild(dot);
   }
+  // Numeric count beside the dots: "2/3" reads at thumbnail size, where
+  // dots alone blur into decoration. Red once any alarm is lit.
+  const cnt = el('span', 'alarm-count' + (alarm > 0 ? ' lit' : ''), alarm + '/' + CONFIG.alarmMax);
+  wrap.appendChild(cnt);
   const lbl = el('span', 'alarm-lbl', 'ALARM');
   wrap.prepend(lbl);
   return wrap;
@@ -33,8 +37,7 @@ function renderHeader(S) {
   } else {
     h.appendChild(el('span', 'lvl', 'L' + lvl.n + ' · ' + lvl.name));
   }
-  const limit = lvl.par + (lvl.bust ? 0 : CONFIG.slackEarly);
-  h.appendChild(el('span', 'moves', 'MOVES ' + S.movesUsed + '/' + lvl.par + ' (max ' + limit + ')'));
+  h.appendChild(el('span', 'moves', 'MOVES ' + S.movesUsed + '/' + lvl.par));
   h.appendChild(el('span', 'hud-break', ''));
   h.appendChild(alarmLights(S.alarm, lvl.bust));
   if (S.chain > 0) h.appendChild(el('span', 'chain', 'CHAIN x' + S.chain));
@@ -103,8 +106,9 @@ function renderCards(S) {
   ghost.innerHTML = '';
   if (S.preview) {
     const p = S.preview;
-    const line = el('div', 'ghost-line',
-      p.donorWord + '  +  ' + p.recvWord + (p.target ? '  ★ GETAWAY!' : ''));
+    // v2 (P3-LITE): both resulting words only — never a verdict. No star,
+    // no "GETAWAY!" here; the win is announced only after the commit.
+    const line = el('div', 'ghost-line', p.donorWord + '  +  ' + p.recvWord);
     ghost.appendChild(line);
   }
 }
@@ -159,7 +163,7 @@ function renderOverlays(S) {
   if (S.phase === 'busted') {
     document.getElementById('bustTitle').textContent = 'BUSTED!';
     document.getElementById('bustText').textContent =
-      S.bustReason === 'alarm' ? 'The alarm hit 3 — the guards woke up. Vowels are LOUD: steal them sparingly, or re-steal a HOT letter for free.'
+      S.bustReason === 'alarm' ? 'The alarm hit 3 — three dead-end steals woke the guards. A steal that leaves no way to the getaway word raises the Alarm, and undo never refunds it.'
       : 'Out of moves — the vault stayed shut. Undo is free: rewind and try a different steal.';
   }
 }

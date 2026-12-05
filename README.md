@@ -11,14 +11,14 @@ The word game where you steal letters, but you must leave both words alive.
 ## How to play
 
 1. **Steal a letter** — tap any letter in any word. It lifts off the card.
-2. **Drop it in another word** — tap a green `+` slot in a different word. You see a **ghost preview** of both new words first. Tap the same slot again to commit — the letter flies across. Tap anywhere else to cancel. A bad drop flashes red with the exact reason (`"TONE isn't a word"`) and costs nothing.
+2. **Drop it in another word** — tap a green `+` slot in a different word. You see a **ghost preview** of both new words first — but **no verdict**: nothing tells you whether you win or not until you commit. Tap the same slot again to commit — the letter flies across. Tap anywhere else to cancel. A bad drop flashes red with the exact reason (`"TONE isn't a word"`) and costs nothing.
 3. **Both words must stay real** — after the steal, the donor word AND the receiver word must both be real English words. Win by making the middle card — marked **GETAWAY** — spell the getaway word.
 
 ## The twist
 
-- **Alarm — vowels are LOUD.** Stealing a vowel (A E I O U) raises the Alarm by 1. At 3 alarms the level is busted (from level 5). Early levels show the meter but never bust.
-- **Hot Letter.** The letter you just stole is HOT (pulsing gold). Steal that same letter again on your next move and it costs **0 moves and 0 Alarm**. Chain it across all three words for the big score.
-- **Stars & score.** 3 stars = solved in par moves · 2 stars = par + 1 · 1 star = a hint was used. Score = 100 × stars + 25 × best chain. Undo is unlimited and free.
+- **Alarm — dead ends wake the guards.** Commit a steal that leaves **no way** to the getaway word in the moves you have left (a dead end, judged by a built-in solver) and the Alarm rises by 1. At 3 alarms the level is busted (from level 5). A move that still leaves a path open costs **no Alarm**, even if it is not the target yet — so read the words before you commit. Vowels are safe: only dead ends raise the Alarm. **Undo rewinds the board but never refunds Alarm.**
+- **Hot Letter.** The letter you just stole is HOT (pulsing gold). Steal that same letter again on your next move and it costs **0 moves**. Chain it across all three words for the big score.
+- **Stars & score.** 3 stars = solved in par moves · 2 stars = par + 1 · 1 star = a hint was used. Score = 100 × stars + 25 × best chain. Undo is unlimited and free — but it never refunds Alarm. Every level is solvable in par, with no slack: any non-winning commit in par moves can be a dead end.
 
 ## Controls
 
@@ -37,7 +37,7 @@ Not an anagram, not a crossword, not Wordle. Every steal must leave *both* words
 | 3 | Chain Gang | FAT / MILES / BABE | SMILE | 2 |
 | 4 | Two Doors | PER / SHOT / YOUR | HOST | 2 |
 | 5 | Hot Letter | RISKS / CAT / HAIR | ACTS | 2 |
-| 6 | Loud Vowel | WAY / BETA / SPORT | BREAST | 3 |
+| 6 | Hot Vowel | WAY / BETA / SPORT | BREAST | 3 |
 | 7 | Three Traps | LINK / POT / DRIVES | SLOT | 3 |
 | 8 | Alarm Bells | DAD / HEAD / KINDS | HANDS | 3 |
 | 9 | Big Score | TREE / CHAR / SEATS | CHARTS | 3 |
@@ -55,7 +55,8 @@ Open `game/index.html` in a browser, or run `node serve.ts` and open http://loca
 - `game/src/config.js` — colours, sizes, tuning constants
 - `game/src/words.js` — generated word list (3,118 words)
 - `game/src/levels.js` — the 10 solver-verified levels
-- `game/src/steal.js` — pure rules: validate, apply, alarm, hot letter, hint search
+- `game/src/steal.js` — pure rules: validate, apply, hot letter, hint search
+- `game/src/deadend.js` — dead-end solver (BFS reachability): the only judge of a committed steal; a dead end is the only thing that raises the Alarm
 - `game/src/render.js` — DOM rendering: cards, header, preview, vault, win screen
 - `game/src/input.js` — tap handling, preview / commit / cancel, buttons, keys
 - `game/src/shots.js` — deterministic staging for `?shot=` screenshots

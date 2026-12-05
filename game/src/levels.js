@@ -79,8 +79,8 @@ const LEVELS = [
     "bust": true,
     "hot": true,
     "n": 6,
-    "name": "Loud Vowel",
-    "notes": "Hot chain on a VOWEL: A travels BETA->WAY->BET (first A is +1 Alarm, the hot re-steal is free). Hot REQUIRED. Trap: S SPORT->WAY (WAYS).",
+    "name": "Hot Vowel",
+    "notes": "Hot chain on a VOWEL: A travels BETA->WAY->BET (first A is paid, the hot re-steal is free). Hot REQUIRED. Trap: S SPORT->WAY (WAYS). Vowels are not loud any more — only a dead-end commit raises the Alarm.",
     "par": 3,
     "start": [
       "WAY",
@@ -110,7 +110,7 @@ const LEVELS = [
     "hot": true,
     "n": 8,
     "name": "Alarm Bells",
-    "notes": "A vowel steal is REQUIRED (E HEAD->DAD first move, +1 Alarm). Trap: S KINDS->HEAD (HEADS).",
+    "notes": "A vowel steal is REQUIRED (E HEAD->DAD first move). Trap: S KINDS->HEAD (HEADS). Only a dead-end commit raises the Alarm now — vowels are safe.",
     "par": 3,
     "start": [
       "DAD",
