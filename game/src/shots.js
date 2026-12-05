@@ -1,7 +1,7 @@
 // shots.js — deterministic staging for ?shot= screenshots.
 // Each scene sets the game to an exact, readable state and then sets
 // window.__shotReady = true so the screenshot tool knows it is done.
-//   title   : title screen over the L1 board (the cover shot)
+//   title   : title screen (the cover shot) — three words before/after
 //   start   : L1 tutorial (PLANT / ART / ONE, T pulsing, How-to visible)
 //   howto   : How-to panel open over L5 (rules, controls, why original)
 //   endless : Endless round 6, seeded — Alarm 2/3 staged with TWO REAL
@@ -9,12 +9,24 @@
 //             (Alarm 1), UNDO (board rewinds, Alarm stays — the v2 rule),
 //             commit a second dead-end steal (Alarm 2), then stage the
 //             ghost preview of a third move. HUD shows ALARM 2/3 + MOVES.
-//   steal   : L5 mid-heist — first steal done, HOT letter C, ghost preview
-//             of the free re-steal + a letter frozen on the target slot
-//   win     : L10 vault-open win screen with 3 stars
-// URL form: ?shot=title|start|howto|endless|steal|win&seed=N (seed is
-// accepted and ignored — the scenes are fully deterministic; the endless
-// scene uses its own fixed seed below, not the URL seed).
+//             NOTE (v2.1, bug #8): the board after the second commit is a
+//             genuine dead end (solver-proven: NEVER unreachable in the 2
+//             moves left), and its TOTAL 0 is honest for a fresh profile
+//             (rounds 1-5 were never played) — the v2.1 dead-end
+//             screenshot therefore uses the campaign scene below instead.
+//   preview : L5 mid-heist — first steal done, HOT letter C, ghost preview
+//             of the free re-steal (BEFORE -> AFTER for both words, donor
+//             slot empty, C merged into the receiver). One real render:
+//             preview + Hot chain in a single state. (Old name 'steal'
+//             still works and stages the same scene.)
+//   deadend : L5 trap commit, REAL: S RISKS->CAT makes CAST — solver
+//             dead-end — so the banner reads DEAD END — Alarm +1 and the
+//             HUD shows ALARM 1/3. Campaign, so no Endless TOTAL line.
+//   win     : L10 vault-open win screen with 3 stars + the getaway word
+//             as big tiles
+// URL form: ?shot=title|start|howto|endless|preview|steal|deadend|win&seed=N
+// (seed is accepted and ignored — the scenes are fully deterministic; the
+// endless scene uses its own fixed seed below, not the URL seed).
 
 // mulberry32 — tiny seeded RNG (staging only). generateEndlessRound takes
 // any () => [0,1) rng; a fixed seed makes the endless shot byte-stable.
@@ -117,42 +129,27 @@ function stageShot(kind) {
         }
       }
     }
-  } else if (kind === 'steal') {
+  } else if (kind === 'preview' || kind === 'steal') {
     LT.startLevel(4);
     // First steal of the L5 solver path: C from CAT into HAIR -> CHAIR.
     // Paid move 1 of par 2; C is now HOT, so the re-steal is FREE.
     LT.debugCommit(1, 0, 2, 0);
     // Stage the preview: C in CHAIR, dropped into AT at slot 1 -> ACT.
+    // The render shows it all by itself: donor CHAIR with an empty slot
+    // where C was, receiver AT with C merged in, ghost BEFORE -> AFTER
+    // for both words, HOT line, CHAIN x1. No frozen fly tile any more
+    // (v2.1: no doubled / floating tile — the preview IS the visual).
     LT.tapLetter(2, 0);
     LT.tapSlot(1, 1);
-    // Freeze a gold C ON the target slot (slot 1 in AT, middle card):
-    // measure the real slot element and park the fly just above it,
-    // overlapping its top edge, so the hand -> slot link reads
-    // spatially instead of floating mid-board. The fly is shrunk to
-    // 40x46 and parked in the 48px gap between the "Make this word"
-    // line (bottom 177) and the slot's "+" glyph (top ~225), so it
-    // covers neither the target line nor the A / T letters beside it.
-    const slotEl = document.querySelector('.slot[data-w="1"][data-pos="1"]');
-    const stageEl = document.getElementById('stage');
-    const fly = document.createElement('div');
-    fly.className = 'fly freeze';
-    fly.textContent = 'C';
-    if (slotEl && stageEl) {
-      const sr = slotEl.getBoundingClientRect();
-      const br = stageEl.getBoundingClientRect();
-      fly.style.width = '40px';
-      fly.style.height = '46px';
-      fly.style.lineHeight = '46px';
-      fly.style.fontSize = '24px';
-      fly.style.left = (sr.left - br.left + sr.width / 2 - 20) + 'px';
-      fly.style.top = (sr.top - br.top - 15) + 'px';
-    } else {
-      fly.style.left = '46%';
-      fly.style.top = '44%';
-    }
-    stageEl.appendChild(fly);
     // The verdict line stays what tapSlot set: neutral, no win/lose call.
     render(S);
+  } else if (kind === 'deadend') {
+    LT.startLevel(4);
+    // REAL trap commit: S out of RISKS into CAT at slot 2 -> CAST.
+    // Solver-verified dead end (no way to ACTS in the 1 move left), so
+    // doCommit raises the Alarm for real: banner DEAD END — Alarm +1,
+    // HUD ALARM 1/3. Words after: RISK / CAST / HAIR, MOVES 1/2.
+    LT.debugCommit(0, 4, 1, 2);
   } else if (kind === 'win') {
     LT.startLevel(9);
     // Apply the L10 solver path, then force the win screen.

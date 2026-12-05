@@ -114,10 +114,38 @@ function guardGameEntries(): void {
   }
 }
 
+// Guard 6: screenshots/ must hold exactly the 4-shot set this entry
+// promises (1-cover, 2-preview, 3-deadend, 4-win), each a JPEG, the first
+// by name the cover. A stray fifth shot (e.g. a leftover from an earlier
+// version) would break the kit's 4-image cap and change the contact sheet
+// the judge sees, so refuse rather than ship it.
+function guardScreenshotSet(): void {
+  const dir = join(here, 'screenshots');
+  let names: string[];
+  try {
+    names = readdirSync(dir).filter((n) => !n.startsWith('.')).sort();
+  } catch {
+    console.error('main.ts: refusing: screenshots/ is missing');
+    process.exit(1);
+  }
+  if (names!.length !== 4) {
+    console.error(`main.ts: refusing: screenshots/ holds ${names!.length} files (expected exactly 4): ${names!.join(', ')}`);
+    process.exit(1);
+  }
+  const want = ['1-cover.jpg', '2-preview.jpg', '3-deadend.jpg', '4-win.jpg'];
+  for (let i = 0; i < want.length; i++) {
+    if (names![i] !== want[i]) {
+      console.error(`main.ts: refusing: screenshots/${names![i]} is not the expected ${want[i]} (shot ${i + 1} of 4)`);
+      process.exit(1);
+    }
+  }
+}
+
 guardIndexHtml();
 guardScreenshots();
 guardGameTotal();
 guardGameEntries();
+guardScreenshotSet();
 
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });

@@ -74,10 +74,14 @@ function renderCards(S) {
     if (selecting) row.classList.add('selecting');
     for (let pos = 0; pos <= word.length; pos++) {
       if (selecting) {
-        const slot = el('button', 'slot', '+');
+        // v2.1: the preview slot shows the stolen letter MERGED into the
+        // receiver word (a dashed tile with the letter), not a bare "+".
+        // Clicking it commits, exactly like the "+" slot it replaces.
+        const isPreviewSlot = S.preview && S.preview.recvIdx === wi && S.preview.slotPos === pos;
+        const slot = el('button', 'slot' + (isPreviewSlot ? ' preview-slot' : ''),
+          isPreviewSlot ? S.selected.ch : '+');
         slot.dataset.w = wi;
         slot.dataset.pos = pos;
-        if (S.preview && S.preview.recvIdx === wi && S.preview.slotPos === pos) slot.classList.add('preview-slot');
         row.appendChild(slot);
       } else {
         // Faint slot marker at every gap, even with no letter picked:
@@ -87,6 +91,17 @@ function renderCards(S) {
       }
       if (pos < word.length) {
         const ch = word[pos];
+        // v2.1 preview: once a drop slot is picked, the stolen letter has
+        // LEFT its donor word — the donor tile becomes an empty dashed
+        // slot (clicking it still cancels, same coordinates as the tile).
+        if (S.preview && S.preview.donorIdx === wi && S.preview.letterIdx === pos) {
+          const empty = el('button', 'tile empty-slot', '');
+          empty.dataset.w = wi;
+          empty.dataset.i = pos;
+          empty.title = 'Stolen letter — tap to cancel';
+          row.appendChild(empty);
+          continue;
+        }
         const t = el('button', 'tile', ch);
         t.dataset.w = wi;
         t.dataset.i = pos;
@@ -101,16 +116,36 @@ function renderCards(S) {
     card.appendChild(row);
     wrap.appendChild(card);
   });
-  // Ghost preview: show both resulting words ghosted under the cards.
+  // Ghost preview (v2.1): BEFORE -> AFTER for BOTH words, stolen letter
+  // in red-orange. The donor loses the letter, the receiver gains it —
+  // and still no verdict of any kind until the commit.
   const ghost = document.getElementById('ghost');
   ghost.innerHTML = '';
   if (S.preview) {
     const p = S.preview;
-    // v2 (P3-LITE): both resulting words only — never a verdict. No star,
-    // no "GETAWAY!" here; the win is announced only after the commit.
-    const line = el('div', 'ghost-line', p.donorWord + '  +  ' + p.recvWord);
-    ghost.appendChild(line);
+    ghost.appendChild(el('div', 'ghost-label', 'PREVIEW — TAP THE SAME SLOT AGAIN TO COMMIT'));
+    ghost.appendChild(ghostLine(p.donorBefore, p.donorWord, p.letterIdx, -1));
+    ghost.appendChild(ghostLine(p.recvBefore, p.recvWord, -1, p.slotPos));
   }
+}
+
+// One BEFORE -> AFTER line: the moved letter is coloured in the word
+// that still holds it (donor BEFORE at letterIdx, receiver AFTER at
+// slotPos); the other side is plain.
+function ghostLine(before, after, hotBefore, hotAfter) {
+  const line = el('div', 'ghost-line');
+  line.appendChild(wordSpan(before, hotBefore));
+  const arrow = el('span', '', '  →  ');
+  line.appendChild(arrow);
+  line.appendChild(wordSpan(after, hotAfter));
+  return line;
+}
+function wordSpan(word, hotPos) {
+  const s = el('span', '');
+  for (let i = 0; i < word.length; i++) {
+    s.appendChild(el('span', i === hotPos ? 'mv' : '', word[i]));
+  }
+  return s;
 }
 
 function renderFeedback(S) {
@@ -146,6 +181,12 @@ function renderOverlays(S) {
   if (S.phase === 'won' && S.winInfo) {
     const w = S.winInfo;
     document.getElementById('winStars').textContent = '★'.repeat(w.stars) + '☆'.repeat(3 - w.stars);
+    // v2.1: the getaway word as BIG tiles in the win modal.
+    const ww = document.getElementById('winWord');
+    ww.innerHTML = '';
+    const target = curLevel().target;
+    for (const ch of target) ww.appendChild(el('span', 'win-tile', ch));
+    ww.setAttribute('aria-label', 'Getaway word: ' + target);
     document.getElementById('winStats').textContent =
       'Solved in ' + w.movesUsed + ' / par ' + w.par + ' moves · Best chain x' + w.bestChain +
       ' · Score ' + w.score;

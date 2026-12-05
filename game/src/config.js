@@ -2,18 +2,19 @@
 // One job: every magic number the game uses lives here, so render.js and
 // steal.js never hard-code a colour, a limit or a score value.
 const CONFIG = {
-  // Palette: navy / charcoal table, gold for stolen letters, red for busts.
-  bg: '#0e1626',
-  bg2: '#16233a',
-  card: '#1d2c47',
-  cardEdge: '#31456b',
-  ink: '#f2f5fb',
-  muted: '#9fb0cc',
-  gold: '#f5c542',
-  goldDim: '#8a6d1f',
-  red: '#ff5a5a',
-  green: '#58d68d',
-  blue: '#6db3ff',
+  // Palette (v2.1): warm cream paper, dark ink, red-orange for HOT/Alarm.
+  // High contrast throughout: ink on cream, white on red-orange.
+  bg: '#f6efdc',
+  bg2: '#fffdf4',
+  card: '#fffdf4',
+  cardEdge: '#22252e',
+  ink: '#22252e',
+  muted: '#5a5f6b',
+  hot: '#d93a17',
+  sand: '#b09a6a',
+  red: '#c22a12',
+  green: '#1d7a4d',
+  blue: '#1d4e7a',
   // Gameplay constants.
   alarmMax: 3,          // 3 alarm lights; the 3rd busts the level (L5+ only)
   slackEarly: 0,        // v2: NO slack — L1-4 move limit = par, so a wrong

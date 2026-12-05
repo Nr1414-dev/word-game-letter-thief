@@ -163,6 +163,7 @@ function tapSlot(w, pos) {
   S.preview = {
     donorIdx: sel.wordIdx, letterIdx: sel.letterIdx, recvIdx: w, slotPos: pos,
     donorWord: v.donorWord, recvWord: v.recvWord, target: v.after[1] === curLevel().target,
+    donorBefore: S.words[sel.wordIdx], recvBefore: S.words[w],
   };
   // v2 (P3-LITE): the preview shows both resulting words and NOTHING else —
   // no "Clean getaway!", no star hint, no win/lose verdict of any kind.
@@ -209,7 +210,7 @@ function doCommit(p) {
       saveScores();
     }
     S.phase = 'won';
-    S.feedback = 'Clean getaway! Vault cracked.';
+    S.feedback = 'VAULT CRACKED! Clean getaway — ' + lvl.target + ' is yours.';
     S.feedbackKind = 'good';
     blip(880, 'win');
   } else if (res.outOfMoves) {
@@ -232,18 +233,20 @@ function doCommit(p) {
       if (lvl.bust && S.alarm >= CONFIG.alarmMax) {
         S.phase = 'busted';
         S.bustReason = 'alarm';
-        S.feedback = 'BUSTED! The alarm hit 3 — three dead ends woke the guards.';
+        S.feedback = 'BUSTED! Alarm ' + S.alarm + '/' + CONFIG.alarmMax +
+          ' — three dead ends woke the guards.';
         S.feedbackKind = 'bad';
         blip(120, 'bad');
       } else {
-        S.feedback = 'Dead end — no way to ' + lvl.target + ' from here with ' +
-          movesLeft + (movesLeft === 1 ? ' move' : ' moves') + ' left. Alarm +1.';
+        S.feedback = 'DEAD END — Alarm +' + 1 + ' (now ' + S.alarm + '/' + CONFIG.alarmMax +
+          '). No way to ' + lvl.target + ' from here with ' +
+          movesLeft + (movesLeft === 1 ? ' move' : ' moves') + ' left.';
         S.feedbackKind = 'warn';
         blip(140, 'bad');
       }
     } else {
       S.feedback = (res.free ? 'HOT re-steal — FREE! ' : '') +
-        'Steal stands. Moves ' + S.movesUsed + '/' + lvl.par + '.';
+        'STEAL STANDS. Moves ' + S.movesUsed + '/' + lvl.par + '.';
       S.feedbackKind = res.free ? 'good' : 'info';
       blip(res.free ? 760 : 600);
     }
@@ -281,7 +284,14 @@ function undo() {
 function hint() {
   if (S.phase !== 'play') return;
   const lvl = curLevel();
-  const h = findHint(S.words, lvl.target, 6);
+  // v2.1: budget-aware hint (deadend.js hintMove). The old findHint(depth 6)
+  // ignored the paid-move budget: from a dead-end board it suggested a
+  // first step whose path could never be paid for (bug #8's neighbour —
+  // e.g. Endless round 6 after two dead ends, it pointed at T EVENT->HEART
+  // although NEVER was already unreachable in the 2 moves left). A hint
+  // must be a move that can actually still win; otherwise: no hint.
+  const limit = lvl.par + (lvl.bust ? 0 : CONFIG.slackEarly);
+  const h = hintMove(S.words, lvl.target, S.movesUsed, S.hot, !!lvl.hot, limit, WORD_SET);
   if (!h) {
     S.feedback = 'No hint — no short path from here. Undo and try another steal.';
     S.feedbackKind = 'bad';
@@ -338,7 +348,7 @@ function blip(freq, kind) {
   } catch { /* audio is a bonus, never a blocker */ }
 }
 
-// A gold letter flies from donor to receiver on commit.
+// A red-orange letter flies from donor to receiver on commit.
 function flyLetter(p) {
   const stage = document.getElementById('stage');
   const from = document.querySelector('.tile.lifted') || document.querySelector('.tile');

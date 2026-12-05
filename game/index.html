@@ -22,9 +22,7 @@
     <button id="hintBtn" class="bigbtn">💡 HINT (max 1★)</button>
     <button id="restartBtn" class="bigbtn">↻ RESTART</button>
   </div>
-  <p class="rules-strip"><b>How it works:</b> 1 letter stolen per move · the ghost preview shows both new words but NEVER the verdict — commit first, then find out ·
-    a commit that leaves NO way to the getaway word is a dead end (+1 Alarm, 3 = busted from level 5) · the letter you just stole is HOT — steal it again next move for FREE ·
-    undo rewinds the board but NEVER refunds Alarm. 10 levels + Endless mode, 3,118 common words. <b>Why original:</b> not an anagram — every steal must leave <i>both</i> words alive.</p>
+  <p class="rules-strip"><b>Steal a letter, keep both words real — no verdict until you commit.</b> A dead end is +1 Alarm (3 = busted). The letter you just stole is HOT: steal it again FREE. Tap a letter, tap a + slot, tap again to commit. Keys: U undo · H hint · Esc cancel.</p>
 </div>
 
 <div id="howto" class="overlay">
@@ -34,13 +32,13 @@
     <h3>1 · Steal a letter</h3>
     <p>Tap any letter in any word. It lifts off the card — that letter is in your hand.</p>
     <h3>2 · Drop it in another word</h3>
-    <p>Tap a green <b>+</b> slot in a different word. You see a <b>ghost preview</b> of both new words first — but <b>no verdict</b>: nothing tells you whether you win or not until you commit. Tap the same slot again to commit — the letter flies across. Tap anywhere else to cancel. A bad drop flashes red with the exact reason (“TONE isn't a word”) and costs nothing.</p>
+    <p>Tap a green <b>+</b> slot in a different word. You see a <b>ghost preview</b> — BEFORE → AFTER for both words, the stolen letter gone from the donor and merged into the receiver — but <b>no verdict</b>: nothing tells you whether you win or not until you commit. Tap the same slot again to commit — the letter flies across. Tap anywhere else to cancel. A bad drop flashes red with the exact reason (“TONE isn't a word”) and costs nothing.</p>
     <h3>3 · Both words must stay real</h3>
     <p>After the steal, the donor word AND the receiver word must both be real English words. Win by making the middle card — marked <b>GETAWAY</b> — spell the getaway word.</p>
     <h3>⚠️ Alarm — dead ends wake the guards</h3>
     <p>Commit a steal that leaves <b>no way</b> to the getaway word in the moves you have left — a <b>dead end</b> — and the Alarm rises by 1. At 3 alarms the level is busted (from level 5). A move that still leaves a path open costs <b>no Alarm</b>, even if it is not the target yet — so read the words before you commit. Vowels are safe: only dead ends raise the Alarm. <b>Undo rewinds the board but never refunds Alarm</b> — a mistake stays paid for.</p>
     <h3>🔥 Hot Letter — the twist</h3>
-    <p>The letter you just stole is HOT (pulsing gold). Steal that same letter again on your next move and it costs <b>0 moves</b>. Chain it across all three words for the big score.</p>
+    <p>The letter you just stole is HOT (pulsing red-orange). Steal that same letter again on your next move and it costs <b>0 moves</b>. Chain it across all three words for the big score.</p>
     <h3>Stars &amp; score</h3>
     <p>3 stars = solved in par moves · 2 stars = par + 1 · 1 star = a hint was used. CHAIN = valid steals so far this level (rises +1 per valid steal, resets each level). Score = 100 × stars + 25 × best chain. Undo is unlimited and free — but it never refunds Alarm. 10 levels, 3,118 common words, all offline.</p>
     <div class="row"><button id="howtoClose" class="bigbtn">START STEALING ▶</button></div>
@@ -60,6 +58,7 @@
   <div class="panel">
     <h2>🏆 VAULT CRACKED!</h2>
     <div id="winStars" class="stars-big">★★★</div>
+    <div id="winWord" class="win-word" aria-label="Getaway word"></div>
     <p id="winStats"></p>
     <p id="winSub" style="text-align:center">The getaway word is yours. The loot is safe… until the next level.</p>
     <div class="row">
@@ -80,38 +79,39 @@
 <div id="title" class="overlay title-full">
   <div class="title-wrap">
     <svg class="title-thief" width="190" height="190" viewBox="0 0 190 190" role="img" aria-label="Thief silhouette with a fedora and a mask">
-      <ellipse cx="95" cy="52" rx="82" ry="13" fill="#0a1120"/>
-      <path d="M42,52 Q42,6 95,6 Q148,6 148,52 Z" fill="#0a1120"/>
-      <rect x="42" y="44" width="106" height="12" rx="6" fill="#f5c542"/>
-      <ellipse cx="95" cy="118" rx="52" ry="56" fill="#0a1120"/>
-      <rect x="48" y="96" width="94" height="34" rx="17" fill="#33507e"/>
-      <rect x="62" y="108" width="24" height="9" rx="4" fill="#f5c542"/>
-      <rect x="104" y="108" width="24" height="9" rx="4" fill="#f5c542"/>
-      <path d="M52,172 L138,172 L152,190 L38,190 Z" fill="#0a1120"/>
+      <ellipse cx="95" cy="52" rx="82" ry="13" fill="#22252e"/>
+      <path d="M42,52 Q42,6 95,6 Q148,6 148,52 Z" fill="#22252e"/>
+      <rect x="42" y="44" width="106" height="12" rx="6" fill="#d93a17"/>
+      <ellipse cx="95" cy="118" rx="52" ry="56" fill="#22252e"/>
+      <rect x="48" y="96" width="94" height="34" rx="17" fill="#d93a17"/>
+      <rect x="62" y="108" width="24" height="9" rx="4" fill="#f6efdc"/>
+      <rect x="104" y="108" width="24" height="9" rx="4" fill="#f6efdc"/>
+      <path d="M52,172 L138,172 L152,190 L38,190 Z" fill="#22252e"/>
     </svg>
     <div class="title-eyebrow">A WORD HEIST GAME</div>
-    <h1 class="title-hero">LETTER <span class="gold">THIEF</span></h1>
+    <h1 class="title-hero">LETTER <span class="hot">THIEF</span></h1>
     <div class="title-rule"></div>
-    <div class="hero" role="img" aria-label="Steal T from PLANT to make PLAN, then into ART to make TART">
-      <div class="hero-row">
-        <span class="hword"><span class="ht">P</span><span class="ht">L</span><span class="ht">A</span><span class="ht">N</span><span class="ht gold">T</span></span>
-        <span class="harrow">→</span>
-        <span class="hero-mid"><span class="ht big">T</span><span class="hot-badge">HOT</span></span>
-        <span class="harrow">→</span>
+    <!-- Hero: the SAME three words before and after one steal (L1:
+         PLANT / ART / ONE). T leaves PLANT, turns HOT, lands in ART.
+         "One letter. Three words." is literally what you see. -->
+    <div class="hero" role="img" aria-label="Steal T from PLANT to make PLAN and TART; ONE is untouched">
+      <div class="hero-label">BEFORE · THREE WORDS</div>
+      <div class="hero-row3">
+        <span class="hword"><span class="ht">P</span><span class="ht">L</span><span class="ht">A</span><span class="ht">N</span><span class="ht hot">T</span></span>
         <span class="hword"><span class="ht">A</span><span class="ht">R</span><span class="ht">T</span></span>
+        <span class="hword"><span class="ht">O</span><span class="ht">N</span><span class="ht">E</span></span>
       </div>
-      <div class="hero-arrows">
-        <span class="harrow down left">↓</span>
-        <span></span><span></span><span></span>
-        <span class="harrow down right">↓</span>
+      <div class="hero-mid-row">
+        <span class="harrow down">↓</span>
+        <span class="hero-mid"><span class="ht big">T</span><span class="hot-badge">HOT</span></span>
+        <span class="free-pill">Steal it again FREE</span>
       </div>
-      <div class="hero-row">
+      <div class="hero-row3">
         <span class="hword"><span class="ht">P</span><span class="ht">L</span><span class="ht">A</span><span class="ht">N</span><span class="ht empty">–</span></span>
-        <span></span>
-        <span class="hero-mid"><span class="free-pill">Steal it again FREE</span></span>
-        <span></span>
-        <span class="hword"><span class="ht gold">T</span><span class="ht">A</span><span class="ht">R</span><span class="ht">T</span></span>
+        <span class="hword"><span class="ht hot">T</span><span class="ht">A</span><span class="ht">R</span><span class="ht">T</span></span>
+        <span class="hword"><span class="ht">O</span><span class="ht">N</span><span class="ht">E</span></span>
       </div>
+      <div class="hero-label">AFTER · ONE LETTER MOVED</div>
     </div>
     <p class="title-caption">One letter. Three words. Chain the HOT letter.</p>
     <div class="row title-btns">

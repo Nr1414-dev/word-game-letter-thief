@@ -1,7 +1,8 @@
 // input.js — tap / click handling for Letter Thief.
 // Flow: tap a letter -> it lifts and drop slots glow on the OTHER two
-// cards -> tap a slot = GHOST PREVIEW (both words shown ghosted + a
-// verdict line) -> tap the SAME slot again = COMMIT (the letter flies)
+// cards -> tap a slot = GHOST PREVIEW (BEFORE -> AFTER for both words, the
+// stolen letter gone from the donor and merged into the receiver, and NO
+// verdict) -> tap the SAME slot again = COMMIT (the letter flies)
 // -> tap anywhere else = cancel the preview. Invalid preview: red flash
 // + the exact reason, letter snaps back, NO move consumed.
 // Keyboard: U undo, H hint, Esc cancel / close panels, ? how-to.

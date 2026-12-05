@@ -100,9 +100,60 @@ function isDeadEnd(words, target, movesUsed, hot, hotOn, limit, wordSet) {
   return !isReachable(words, target, movesUsed, hot, hotOn, limit, wordSet);
 }
 
+// First move of a shortest path to the target that fits the PAID-move
+// budget (movesUsed .. limit), or null when no such path exists. This is
+// the budget-aware hint: unlike a plain depth-limited search, a path that
+// needs more paid moves than remain — e.g. from a board that is already a
+// dead end, where a longer steal sequence exists but cannot be paid for —
+// correctly yields NO hint instead of pointing the player down a doomed
+// road. Enumerates moves with donor/letter/receiver/slot indices (the
+// collapsed deadendMoves cannot, so this walks validateSteal's shape
+// directly against wordSet). A winning steal at exactly the limit counts:
+// the game checks the win before out-of-moves, and so does this search.
+function hintMove(words, target, movesUsed, hot, hotOn, limit, wordSet) {
+  if (words[1] === target) return null;
+  if (movesUsed >= limit) return null;
+  const start = { words: words.slice(), hot, movesUsed, first: null };
+  const seen = new Set([deStateKey(words, hot, movesUsed)]);
+  const queue = [start];
+  let head = 0;
+  while (head < queue.length) {
+    const st = queue[head++];
+    for (let d = 0; d < 3; d++) {
+      for (let li = 0; li < st.words[d].length; li++) {
+        const ch = st.words[d][li];
+        const donorWord = deRemoveAt(st.words[d], li);
+        if (!wordSet.has(donorWord.toLowerCase())) continue;
+        for (let r = 0; r < 3; r++) {
+          if (r === d) continue;
+          for (let pos = 0; pos <= st.words[r].length; pos++) {
+            const recvWord = deInsertAt(st.words[r], pos, ch);
+            if (!wordSet.has(recvWord.toLowerCase())) continue;
+            const after = st.words.slice();
+            after[d] = donorWord;
+            after[r] = recvWord;
+            const step = { donorIdx: d, letterIdx: li, recvIdx: r, slotPos: pos, ch };
+            const first = st.first || step;
+            const free = hotOn && st.hot !== null && st.hot === ch;
+            const nextUsed = st.movesUsed + (free ? 0 : 1);
+            if (after[1] === target) return first;
+            if (nextUsed >= limit) continue;
+            const nextHot = hotOn ? ch : null;
+            const key = deStateKey(after, nextHot, nextUsed);
+            if (seen.has(key)) continue;
+            seen.add(key);
+            queue.push({ words: after, hot: nextHot, movesUsed: nextUsed, first });
+          }
+        }
+      }
+    }
+  }
+  return null;
+}
+
 // Browser classic-script export: also expose to Node tests when loaded
 // with require (the guard is false in the browser, where `module` is
 // undefined, so nothing changes there).
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { deadendMoves, isReachable, isDeadEnd };
+  module.exports = { deadendMoves, isReachable, isDeadEnd, hintMove };
 }
